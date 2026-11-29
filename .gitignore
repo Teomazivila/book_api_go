@@ -1,0 +1,4 @@
+.env
+mariadb/
+tmp/
+.DS_Store

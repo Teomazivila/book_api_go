@@ -1,50 +1,74 @@
 package service
 
 import (
+	"bookapi/dto"
 	"bookapi/entity"
+	"bookapi/repository"
 	"errors"
+	"log"
+
+	"github.com/mashingan/smapping"
 )
 
-var Books []entity.Book
-
-func InitializeBooks() {
-	Books = []entity.Book{}
-}
 func GetAllBooks() []entity.Book {
-	return Books
+	return repository.GetAllBooks()
 }
 
-func InsertBook(book entity.Book) entity.Book {
-	book.ID = uint64(len(Books) + 1)
-	Books = append(Books, book)
-	return book
+func InsertBook(bookDTO dto.BookCreatedDTO, userID uint64) dto.BookResponseDTO {
+	book := entity.Book{}
+	bookResponse := dto.BookResponseDTO{}
+
+	err := smapping.FillStruct(&book, smapping.MapFields(&bookDTO))
+	if err != nil {
+		log.Fatal("failed to map ", err)
+		return bookResponse
+	}
+
+	book.UserID = userID
+	book = repository.InsertBook(book)
+
+	err = smapping.FillStruct(&bookResponse, smapping.MapFields(&book))
+	if err != nil {
+		log.Fatal("failed to map to response ", err)
+		return bookResponse
+	}
+
+	return bookResponse
 }
 
 func GetBook(bookID uint64) (entity.Book, error) {
-	for i := 0; i < len(Books); i++ {
-		if Books[i].ID == bookID {
-			return Books[i], nil
-		}
+	if book, err := repository.GetBook(bookID); err == nil {
+		return book, nil
 	}
 	return entity.Book{}, errors.New("book do not exists")
 }
 
-func UpdateBook(book entity.Book) (entity.Book, error) {
-	for i := 0; i < len(Books); i++ {
-		if Books[i].ID == book.ID {
-			Books[i] = book
-			return book, nil
-		}
+func UpdateBook(bookDTO dto.BookUpdateDTO, userID uint64) (dto.BookResponseDTO, error) {
+	book := entity.Book{}
+	bookResponse := dto.BookResponseDTO{}
+
+	if err := smapping.FillStruct(&book, smapping.MapFields(&bookDTO)); err != nil {
+		return bookResponse, err
 	}
-	return book, errors.New("book do not exists")
+
+	book.UserID = userID
+	book, err := repository.UpdateBook(book)
+	if err != nil {
+		return bookResponse, errors.New("book do not exists")
+	}
+
+	err = smapping.FillStruct(&bookResponse, smapping.MapFields(&book))
+	return bookResponse, err
 }
 
 func DeleteBook(bookID uint64) error {
-	for i := 0; i < len(Books); i++ {
-		if Books[i].ID == bookID {
-			Books = append(Books[:i], Books[i+1:]...)
-			return nil
-		}
+	if err := repository.DeleteBook(bookID); err == nil {
+		return nil
 	}
 	return errors.New("book do not exists")
+}
+
+func IsAllowedToEdit(userID uint64, bookID uint64) bool {
+	b := repository.GetTheBookUsingID(bookID)
+	return userID == b.UserID
 }

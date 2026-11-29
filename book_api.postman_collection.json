@@ -1,0 +1,339 @@
+{
+	"info": {
+		"_postman_id": "0df2e05d-e8d5-4693-8211-9cb73b2aa5e9",
+		"name": "Book API M5 (Auth + Books + Users)",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Register a User",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "{{GoGinAPI}}/user",
+					"host": [
+						"{{GoGinAPI}}"
+					],
+					"path": [
+						"user"
+					]
+				},
+				"auth": {
+					"type": "noauth"
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"name\": \"MyUser\",\n    \"email\": \"{{userEmail}}\",\n    \"password\": \"mypassword\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				}
+			},
+			"response": [],
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.collectionVariables.set(\"userEmail\", \"myuser\" + Date.now() + \"@mail.com\");"
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.collectionVariables.set(\"userId\", pm.response.json().user.id);"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Login",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "{{GoGinAPI}}/auth/login",
+					"host": [
+						"{{GoGinAPI}}"
+					],
+					"path": [
+						"auth",
+						"login"
+					]
+				},
+				"auth": {
+					"type": "noauth"
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"email\": \"{{userEmail}}\",\n    \"password\": \"mypassword\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				}
+			},
+			"response": [],
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.collectionVariables.set(\"token\", pm.response.json().token);"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Select All Users",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{GoGinAPI}}/user",
+					"host": [
+						"{{GoGinAPI}}"
+					],
+					"path": [
+						"user"
+					]
+				},
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Select a User using ID (Profile)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{GoGinAPI}}/user/{{userId}}",
+					"host": [
+						"{{GoGinAPI}}"
+					],
+					"path": [
+						"user",
+						"{{userId}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Update a User using ID",
+			"request": {
+				"method": "PUT",
+				"header": [],
+				"url": {
+					"raw": "{{GoGinAPI}}/user/{{userId}}",
+					"host": [
+						"{{GoGinAPI}}"
+					],
+					"path": [
+						"user",
+						"{{userId}}"
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"name\": \"MyUser Updated\",\n    \"email\": \"{{userEmail}}\",\n    \"profile_picture\": \"http://myurl.com/png\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Insert a Book",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "{{GoGinAPI}}/book",
+					"host": [
+						"{{GoGinAPI}}"
+					],
+					"path": [
+						"book"
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"title\": \"MyBook\",\n    \"year\": \"2022\",\n    \"description\": \"my description\",\n    \"book_cover\": \"http://myurl.com/png\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Select All Books",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{GoGinAPI}}/book",
+					"host": [
+						"{{GoGinAPI}}"
+					],
+					"path": [
+						"book"
+					]
+				},
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"response": [],
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"const userId = Number(pm.collectionVariables.get(\"userId\"));",
+							"const mine = pm.response.json().books.filter(b => b.user.id === userId);",
+							"if (mine.length) { pm.collectionVariables.set(\"bookId\", Math.max(...mine.map(b => b.id))); }"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Select a Book using ID",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{GoGinAPI}}/book/{{bookId}}",
+					"host": [
+						"{{GoGinAPI}}"
+					],
+					"path": [
+						"book",
+						"{{bookId}}"
+					]
+				},
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Update a Book using ID",
+			"request": {
+				"method": "PUT",
+				"header": [],
+				"url": {
+					"raw": "{{GoGinAPI}}/book/{{bookId}}",
+					"host": [
+						"{{GoGinAPI}}"
+					],
+					"path": [
+						"book",
+						"{{bookId}}"
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"title\": \"MyBook Updated\",\n    \"year\": \"2022\",\n    \"description\": \"my description\",\n    \"book_cover\": \"http://myurl.com/png\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Delete a Book using ID",
+			"request": {
+				"method": "DELETE",
+				"header": [],
+				"url": {
+					"raw": "{{GoGinAPI}}/book/{{bookId}}",
+					"host": [
+						"{{GoGinAPI}}"
+					],
+					"path": [
+						"book",
+						"{{bookId}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Delete a User using ID",
+			"request": {
+				"method": "DELETE",
+				"header": [],
+				"url": {
+					"raw": "{{GoGinAPI}}/user/{{userId}}",
+					"host": [
+						"{{GoGinAPI}}"
+					],
+					"path": [
+						"user",
+						"{{userId}}"
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "GoGinAPI",
+			"value": "localhost:3000/api/v1"
+		},
+		{
+			"key": "userEmail",
+			"value": ""
+		},
+		{
+			"key": "userId",
+			"value": ""
+		},
+		{
+			"key": "token",
+			"value": ""
+		},
+		{
+			"key": "bookId",
+			"value": ""
+		}
+	]
+}

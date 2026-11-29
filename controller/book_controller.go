@@ -1,7 +1,7 @@
 package controller
 
 import (
-	"bookapi/entity"
+	"bookapi/dto"
 	"bookapi/service"
 	"strconv"
 
@@ -17,7 +17,7 @@ func GetAllBooks(c *gin.Context) {
 }
 
 func InsertBook(c *gin.Context) {
-	var book entity.Book
+	var book dto.BookCreatedDTO
 	err := c.ShouldBind(&book)
 	if err != nil {
 		c.JSON(400, gin.H{
@@ -26,10 +26,12 @@ func InsertBook(c *gin.Context) {
 		})
 		return
 	}
-	book = service.InsertBook(book)
+	userID, _ := strconv.ParseUint(c.GetString("user_id"), 10, 64)
+
+	b := service.InsertBook(book, userID)
 	c.JSON(200, gin.H{
 		"message": "insert book",
-		"book":    book,
+		"book":    b,
 	})
 }
 
@@ -51,7 +53,17 @@ func GetBook(c *gin.Context) {
 
 func UpdateBook(c *gin.Context) {
 	bookID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
-	var book entity.Book
+
+	userID, _ := strconv.ParseUint(c.GetString("user_id"), 10, 64)
+
+	if !service.IsAllowedToEdit(userID, bookID) {
+		c.JSON(401, gin.H{
+			"message": "you do not have the permission - you are not the owner of this book",
+		})
+		return
+	}
+
+	var book dto.BookUpdateDTO
 	err := c.ShouldBind(&book)
 	if err != nil {
 		c.JSON(400, gin.H{
@@ -61,7 +73,8 @@ func UpdateBook(c *gin.Context) {
 		return
 	}
 	book.ID = bookID
-	book, err = service.UpdateBook(book)
+
+	b, err := service.UpdateBook(book, userID)
 	if err != nil {
 		c.JSON(404, gin.H{
 			"message": "error",
@@ -71,12 +84,22 @@ func UpdateBook(c *gin.Context) {
 	}
 	c.JSON(200, gin.H{
 		"message": "update book",
-		"book":    book,
+		"book":    b,
 	})
 }
 
 func DeleteBook(c *gin.Context) {
 	bookID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+
+	userID, _ := strconv.ParseUint(c.GetString("user_id"), 10, 64)
+
+	if !service.IsAllowedToEdit(userID, bookID) {
+		c.JSON(401, gin.H{
+			"message": "you do not have the permission - you are not the owner of this book",
+		})
+		return
+	}
+
 	err := service.DeleteBook(bookID)
 	if err != nil {
 		c.JSON(404, gin.H{

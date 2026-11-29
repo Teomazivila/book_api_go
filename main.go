@@ -1,9 +1,10 @@
 package main
 
 import (
+	"bookapi/config"
 	"bookapi/controller"
 	"bookapi/entity"
-	"bookapi/service"
+	"bookapi/middleware"
 
 	"github.com/gin-gonic/gin"
 )
@@ -11,26 +12,34 @@ import (
 var Users []entity.User
 
 func main() {
+	config.ConnectDB()
+
+	defer config.CloseDb()
 
 	router := gin.Default()
-	service.InitializeBooks()
 	v1 := router.Group("/api/v1")
 	{
+		auth := v1.Group("/auth")
+		{
+			auth.POST("/login", controller.Login)
+		}
+
 		book := v1.Group("/book")
 		{
 			book.GET("/", controller.GetAllBooks)
-			book.POST("/", controller.InsertBook)
 			book.GET("/:id", controller.GetBook)
-			book.PUT("/:id", controller.UpdateBook)
-			book.DELETE("/:id", controller.DeleteBook)
+			book.POST("/", middleware.Authorized(), controller.InsertBook)
+			book.PUT("/:id", middleware.Authorized(), controller.UpdateBook)
+			book.DELETE("/:id", middleware.Authorized(), controller.DeleteBook)
 		}
+
 		user := v1.Group("/user")
 		{
 			user.GET("/", controller.GetAllUsers)
 			user.POST("/", controller.Register)
-			user.GET("/:id", controller.Profile)
-			user.PUT("/:id", controller.UpdateProfile)
-			user.DELETE("/:id", controller.DeleteAccount)
+			user.GET("/:id", middleware.Authorized(), controller.Profile)
+			user.PUT("/:id", middleware.Authorized(), controller.UpdateProfile)
+			user.DELETE("/:id", middleware.Authorized(), controller.DeleteAccount)
 		}
 
 	}
