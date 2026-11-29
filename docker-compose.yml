@@ -1,0 +1,33 @@
+services:
+  app:
+    container_name: golang_container
+    build: .
+    ports:
+      - 3000:3000
+    restart: on-failure
+    environment:
+      DB_HOST: database
+    volumes:
+      - .:/app
+    depends_on:
+      database:
+        condition: service_healthy
+
+  database:
+    image: mariadb:10.2
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+    volumes:
+     - ${PWD}/mariadb:/var/lib/mysql
+    ports:
+      - 3306:3306
